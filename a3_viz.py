@@ -95,7 +95,14 @@ for value in models["Parameters"]:
     if pd.isna(value):
         params_text.append("unknown")
     else:
-        params_text.append(np.format_float_scientific(value, precision=2, unique=False).replace("e+0", "e+"))
+        if value >= 1000000000000:
+            params_text.append(str(round(value / 1000000000000, 2)) + "T")
+        elif value >= 1000000000:
+            params_text.append(str(round(value / 1000000000, 2)) + "B")
+        elif value >= 1000000:
+            params_text.append(str(round(value / 1000000, 2)) + "M")
+        else:
+            params_text.append(str(round(value / 1000, 2)) + "K")
 models["Parameters text"]= params_text
 
 compute_text=[]
@@ -103,7 +110,7 @@ for value in models["Training compute (FLOP)"]:
     if pd.isna(value):
         compute_text.append("unknown")
     else:
-        compute_text.append(np.format_float_scientific(value, precision=2, unique=False).replace("e+0", "e+"))
+        compute_text.append(np.format_float_scientific(value, precision=2, unique=False).replace("e+", " x 10^"))
 models["Compute text"]=compute_text
 
 models["Model accessibility"]=models["Model accessibility"].fillna("unknown")
@@ -187,8 +194,8 @@ chart1 = alt.Chart(models).mark_circle(size=60).encode(
     width=1050, height=270, title="1. Every notable AI model since 2010, one dot each, stacked by year"
 )
 
-params_x = alt.X("Parameters:Q", scale=alt.Scale(type="log"), axis=alt.Axis(format=".0e"), title="Parameters (model size)")
-compute_y = alt.Y("Training compute (FLOP):Q", scale=alt.Scale(type="log"), axis=alt.Axis(format=".0e"), title="Training compute (FLOP)")
+params_x = alt.X("Parameters:Q", scale=alt.Scale(type="log"), axis=alt.Axis(labelExpr="replace(replace(format(datum.value, '~s'), 'G', 'B'), 'k', 'K')"), title="Parameters (K = thousand, M = million, B = billion, T = trillion)")
+compute_y = alt.Y("Training compute (FLOP):Q", scale=alt.Scale(type="log"), axis=alt.Axis(labelExpr="replace(format(datum.value, '.0e'), '1e+', '10^')"), title="Training compute (FLOP)")
 
 bubble_base = alt.Chart(models).mark_circle(size=30, color="#E6E6E6").encode(
     x=params_x,
